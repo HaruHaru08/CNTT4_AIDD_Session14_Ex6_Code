@@ -3,44 +3,30 @@
 // d = { service, kg, item_count, rush, member }
 const { vnd } = require('./utils/money');
 
+const KG_SERVICES = {
+  wash_dry: { minKg: 3, unitPrice: 15000, rushPercent: 50 },
+  wash_iron: { minKg: 3, unitPrice: 25000, rushPercent: 50 },
+  iron: { minKg: 2, unitPrice: 12000, rushPercent: 30 },
+};
+
 function calculatePrice(d) {
-  let total = 0;
-  let kg = d.kg;
-  if (d.service === 'wash_dry') {
-    if (kg < 3) kg = 3;
+  if (Object.hasOwn(KG_SERVICES, d.service)) {
+    const service = KG_SERVICES[d.service];
+    let kg = d.kg;
+    if (kg < service.minKg) kg = service.minKg;
     kg = Math.ceil(kg * 2) / 2;
-    total = kg * 15000;
+    let total = kg * service.unitPrice;
     if (d.member && kg > 5) total = total - total * 10 / 100;
-    if (d.rush) total = total + total * 50 / 100;
-    total = Math.round(total / 1000) * 1000;
-    return total;
-  }
-  if (d.service === 'wash_iron') {
-    if (kg < 3) kg = 3;
-    kg = Math.ceil(kg * 2) / 2;
-    total = kg * 25000;
-    if (d.member && kg > 5) total = total - total * 10 / 100;
-    if (d.rush) total = total + total * 50 / 100;
-    total = Math.round(total / 1000) * 1000;
-    return total;
-  }
-  if (d.service === 'iron') {
-    if (kg < 2) kg = 2;
-    kg = Math.ceil(kg * 2) / 2;
-    total = kg * 12000;
-    if (d.member && kg > 5) total = total - total * 10 / 100;
-    if (d.rush) total = total + total * 30 / 100;
-    total = Math.round(total / 1000) * 1000;
-    return total;
+    if (d.rush) total = total + total * service.rushPercent / 100;
+    return Math.round(total / 1000) * 1000;
   }
   if (d.service === 'dry_clean') {
     let itemCount = d.item_count;
     if (!itemCount) itemCount = 0;
-    total = itemCount * 60000;
+    let total = itemCount * 60000;
     if (d.member && itemCount > 5) total = total - total * 10 / 100;
     if (d.rush) total = total + total * 50 / 100;
-    total = Math.round(total / 1000) * 1000;
-    return total;
+    return Math.round(total / 1000) * 1000;
   }
   return -1;
 }
